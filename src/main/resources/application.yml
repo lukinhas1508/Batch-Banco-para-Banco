@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: batch-banco-para-banco
+  config:
+    import: optional:file:.env[.properties]
+  batch:
+    jdbc:
+      # As tabelas de controle do Spring Batch ficam no banco de destino.
+      initialize-schema: always
+
+migracao:
+  tamanho-chunk: 100
+  datasource:
+    origem:
+      url: ${DB_ORIGEM_URL}
+      username: ${DB_ORIGEM_USER}
+      password: ${DB_ORIGEM_PASSWORD}
+    destino:
+      url: ${DB_DESTINO_URL}
+      username: ${DB_DESTINO_USER}
+      password: ${DB_DESTINO_PASSWORD}
