@@ -9,7 +9,7 @@ Job **Spring Batch** que faz a **carga full** da tabela `clientes` de um banco d
 - Java 21
 - Spring Boot 3.5 / Spring Batch 5
 - PostgreSQL 17 (dois bancos, via Docker Compose)
-- H2 + JUnit 5 nos testes
+- H2 (simulação e testes) + JUnit 5
 - Maven
 
 ## Como o job funciona
@@ -70,6 +70,16 @@ docker exec -it banco-destino psql -U destino_user -d destino -c "SELECT * FROM 
 
 Para recomeçar do zero (apaga os volumes dos bancos): `docker compose down -v`.
 
+## Simulação com H2 (sem Docker)
+
+Para ver a migração funcionando sem instalar nada além de Java e Maven, use o perfil `h2`. Ele cria dois bancos **H2 em memória** (origem com os 50 clientes fictícios e destino vazio), executa o job completo e mostra no log a contagem e uma amostra do destino:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=h2
+```
+
+Os bancos H2 existem só durante a execução e usam os mesmos scripts SQL do PostgreSQL. Não é necessário criar o `.env`.
+
 ## Configuração
 
 | Variável | Descrição |
@@ -100,6 +110,7 @@ src/main/java/br/com/lucasbernardes/migracao
 ├── cliente/Cliente.java               registro migrado
 ├── config/DataSourceConfig.java       conexões de origem e destino
 ├── config/MigracaoProperties.java     configurações do job
+├── simulacao/                         perfil "h2": bancos em memória e resumo no log
 └── job/
     ├── MigracaoClientesJobConfig.java job, steps, reader e writer
     ├── LimparDestinoTasklet.java
