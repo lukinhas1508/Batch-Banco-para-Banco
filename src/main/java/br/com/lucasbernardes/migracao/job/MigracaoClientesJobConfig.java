@@ -69,11 +69,13 @@ public class MigracaoClientesJobConfig {
 
     @Bean
     Step migrarClientesStep(JdbcCursorItemReader<Cliente> clienteReader,
+                            ValidarClienteProcessor processor,
                             JdbcBatchItemWriter<Cliente> clienteWriter,
                             MigracaoProperties properties) {
         return new StepBuilder("migrarClientesStep", jobRepository)
                 .<Cliente, Cliente>chunk(properties.tamanhoChunk(), transactionManager)
                 .reader(clienteReader)
+                .processor(processor)
                 .writer(clienteWriter)
                 .build();
     }

@@ -77,6 +77,34 @@ class MigracaoClientesJobTest {
         assertThat(destino.queryForList(CLIENTES_ORDENADOS)).isEqualTo(origem.queryForList(CLIENTES_ORDENADOS));
     }
 
+    @Test
+    void deveFalharQuandoHouverCampoVazio() throws Exception {
+        verificarFalha("UPDATE clientes SET nome = '   ' WHERE id = 5");
+    }
+
+    @Test
+    void deveFalharQuandoONomeTiverNumero() throws Exception {
+        verificarFalha("UPDATE clientes SET nome = 'Maria 2' WHERE id = 5");
+    }
+
+    @Test
+    void deveFalharQuandoOTelefoneTiverLetra() throws Exception {
+        verificarFalha("UPDATE clientes SET telefone = '(11) 9ABCD-0000' WHERE id = 5");
+    }
+
+    @Test
+    void deveFalharQuandoAIdadePassarDe120Anos() throws Exception {
+        verificarFalha("UPDATE clientes SET data_nascimento = '1800-01-01' WHERE id = 5");
+    }
+
+    private void verificarFalha(String sqlQueInvalidaUmCliente) throws Exception {
+        origem.update(sqlQueInvalidaUmCliente);
+
+        JobExecution execucao = jobLauncher.launchJob();
+
+        assertThat(execucao.getStatus()).isEqualTo(BatchStatus.FAILED);
+    }
+
     private static void recriarTabela(JdbcTemplate banco, String... scripts) {
         banco.execute("DROP TABLE IF EXISTS clientes");
         ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
