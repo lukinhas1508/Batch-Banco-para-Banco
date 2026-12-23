@@ -17,7 +17,7 @@ Job **Spring Batch** que faz a **carga full** da tabela `clientes` de um banco d
 ```
 migracaoClientesJob
  ├─ 1. limparDestinoStep     TRUNCATE na tabela de destino
- ├─ 2. migrarClientesStep    lê da origem e grava no destino, em chunks
+ ├─ 2. migrarClientesStep    lê da origem, valida e grava no destino, em chunks
  └─ 3. validarMigracaoStep   compara a quantidade de registros dos dois bancos
 ```
 
@@ -28,6 +28,17 @@ migracaoClientesJob
 | `validarMigracaoStep` | Tasklet | Se a contagem da origem e do destino divergir, o job termina como `FAILED`. |
 
 As tabelas de controle do Spring Batch (`BATCH_*`) são criadas automaticamente no banco de destino. O banco de origem é acessado somente para leitura.
+
+### Validação dos dados
+
+O `ValidarClienteProcessor` rejeita registros com:
+
+- algum campo nulo, vazio ou só com espaços;
+- número no nome;
+- letra no telefone;
+- idade acima de 120 anos ou data de nascimento no futuro.
+
+ No primeiro registro inválido, o job termina como `FAILED`. Os chunks já confirmados permanecem no destino até a próxima execução, que o esvazia.
 
 ## Modelo de dados
 
@@ -99,6 +110,7 @@ mvn test
 Os testes de integração sobem dois bancos H2 em memória, executam o job completo e verificam que:
 
 - todos os clientes da origem chegam idênticos ao destino;
+- um registro vazio ou inválido faz o job falhar;
 - registros antigos do destino são substituídos;
 - executar o job duas vezes não duplica dados.
 
@@ -113,6 +125,8 @@ src/main/java/br/com/lucasbernardes/migracao
 ├── simulacao/                         perfil "h2": bancos em memória e resumo no log
 └── job/
     ├── MigracaoClientesJobConfig.java job, steps, reader e writer
+    ├── ValidarClienteProcessor.java   rejeita registros com dados vazios
+    ├── RegistroInvalidoException.java
     ├── LimparDestinoTasklet.java
     └── ValidarMigracaoTasklet.java
 src/main/resources/db                  scripts SQL dos dois bancos
